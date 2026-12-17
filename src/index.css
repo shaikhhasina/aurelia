@@ -124,3 +124,38 @@ select.field option { background: #0a1428; }
 .body-copy { font-size: 15px; line-height: 1.75; color: rgba(246, 241, 231, 0.7); }
 @media (min-width: 768px) { .body-copy { font-size: 16px; } }
 .btn-gold, .btn-ghost, .btn-wa { font-size: 0.7rem; letter-spacing: 0.16em; }
+
+/* ── Ivory header + hero ─────────────────────────────────── */
+:root { --nav-h: 68px; --bar-h: 92px; }
+@media (min-width: 1024px) { :root { --nav-h: 84px; --bar-h: 112px; } }
+.btn-rect-gold {
+  display: inline-flex; align-items: center; gap: .75rem; background: #C9A66B; color: #101D32;
+  border: 1px solid #C9A66B; padding: 1rem 1.7rem; font-size: .7rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase;
+  transition: background-color .35s ease, color .35s ease, border-color .35s ease, transform .35s ease;
+}
+.btn-rect-gold:hover { background: #d8bb86; border-color: #d8bb86; transform: translateY(-1px); }
+.btn-rect-line {
+  display: inline-flex; align-items: center; gap: .75rem; color: #F5F1E8; border: 1px solid rgba(245, 241, 232, .55);
+  padding: 1rem 1.7rem; font-size: .7rem; font-weight: 500; letter-spacing: .2em; text-transform: uppercase;
+  background: rgba(16, 29, 50, .18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: border-color .35s ease, color .35s ease, background-color .35s ease;
+}
+.btn-rect-line:hover { border-color: #C9A66B; color: #e6cf9f; background: rgba(16, 29, 50, .35); }
+.hero-gold { font-style: italic; color: #C9A66B; background: linear-gradient(100deg, #e9d3a3 0%, #C9A66B 50%, #b08a4e 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-right: .06em; }
+@keyframes kenburns { from { transform: scale(1) } to { transform: scale(1.06) } }
+.kenburns { animation: kenburns 28s ease-in-out infinite alternate; transform-origin: 68% 75%; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .kenburns { animation: none; } }
+.hero-feature { letter-spacing: 0.16em; }
+@media (min-width: 640px) { .hero-feature { letter-spacing: 0.26em; } }
+@media (min-width: 1024px) { .hero-feature { letter-spacing: 0.34em; } }
+
+/* ── Amenities gallery ───────────────────────────────────── */
+.am-zoom { transition: transform 1.6s cubic-bezier(.2,.7,.2,1); transform-origin: 50% 60%; }
+.am-card:hover .am-zoom { transform: scale(1.06); }
+.am-card { box-shadow: 0 40px 80px -40px rgba(0,0,0,.7); }
+@keyframes amFadeIn { from { opacity: 0 } to { opacity: 1 } }
+.am-fade-in { animation: amFadeIn .9s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .am-zoom, .am-card:hover .am-zoom { transition: none; transform: none; }
+  .am-fade-in { animation: none; }
+}

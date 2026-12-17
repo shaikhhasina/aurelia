@@ -62,5 +62,5 @@ export const TOWER_STACK = {
   scaleXZ: 2.27, // slightly wider plate (≈ 25 × 27 m) so the residence fits
   heightM: 53, // finished height, used to frame the camera shots
   center: [6.22, -8.39], // model x, z of the building's centre
-  windowGlow: 1, // warm lit-interior strength at dusk
+  windowGlow: 1.35, // warm lit-interior strength at dusk
 }

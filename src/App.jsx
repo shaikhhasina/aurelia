@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Nav from './components/Nav'
@@ -18,12 +18,21 @@ import { story, useStore } from './store'
 const Experience = lazy(() => import('./three/Experience'))
 
 function hasWebGL() {
+  if (/[?&]nowebgl/.test(location.search)) return false // preview the photographic fallback
   try {
     const c = document.createElement('canvas')
     return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
   } catch {
     return false
   }
+}
+
+// If the 3D scene throws (driver bug, lost GPU context…), show the photographic hero instead
+class SceneBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(err) { console.warn('3D scene unavailable, showing the photo instead:', err) }
+  render() { return this.state.failed ? <StaticBackdrop /> : this.props.children }
 }
 
 export default function App() {
@@ -33,7 +42,7 @@ export default function App() {
   useEffect(() => {
     const small = window.matchMedia('(max-width: 820px)').matches
     const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4
-    setLowPower(small || weak || /[?&]lite/.test(location.search))
+    setLowPower(!/[?&]hq/.test(location.search) && (small || weak || /[?&]lite/.test(location.search)))
   }, [setLowPower])
 
   // Scroll → story timeline, reveal & parallax animations
@@ -93,9 +102,11 @@ export default function App() {
     <>
       <div id="scene-layer" className="fixed inset-0 z-0">
         {webgl ? (
-          <Suspense fallback={<StaticBackdrop />}>
-            <Experience />
-          </Suspense>
+          <SceneBoundary>
+            <Suspense fallback={<StaticBackdrop />}>
+              <Experience />
+            </Suspense>
+          </SceneBoundary>
         ) : (
           <StaticBackdrop />
         )}
@@ -112,11 +123,6 @@ export default function App() {
         <Contact />
         <Footer />
       </main>
-      {!webgl && (
-        <div className="fixed right-4 bottom-4 z-50 rounded-full bg-navy-800/90 px-4 py-2 text-[11px] text-ivory/70">
-          3D view unavailable on this device — showing the lightweight version.
-        </div>
-      )}
     </>
   )
 }

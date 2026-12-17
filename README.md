@@ -145,14 +145,21 @@ All of it lives in `src/data.js`:
 - **Download Brochure:** links to `PROJECT.brochure` (`public/brochure.pdf`).
 - **WhatsApp:** every WhatsApp link uses `whatsappLink()` in `src/data.js`; the form version includes the visitor's details and visit date.
 
+## Header & hero
+
+- **Header** (`src/components/Nav.jsx`): sticky ivory bar (#F5F1E8), navy links (#101D32), champagne-gold accents (#C9A66B) and a rectangular Book a Visit button. On phones the links open in an ivory full-screen menu.
+- **Hero** (`src/sections/Hero.jsx`): copy on the left, the 3D building on the right, and an ivory feature strip at the bottom (Waterfront Living · Private Residences · Exceptional Amenities). The header and strip heights are `--nav-h` and `--bar-h` in `src/index.css`, so everything fits the first screen.
+- **3D setting**: golden-dusk sky, hazy headlands instead of a toy skyline, palms and clipped shrubs instead of low-poly trees. The hero camera is the first keyframe in `src/three/storyMath.js`.
+- **Photo fallback**: `public/images/photos/hero-*.webp` (ultra-wide 1280/1920/2560 and a portrait version for phones), made from your Golden Dusk preview. It shows while the 3D loads and whenever WebGL is unavailable. Add `?nowebgl` to the address to preview it.
+
+## Floor plan images
+
+The 3 BHK plan in the Pricing section is an image (`public/images/plans/plan-3bhk-800.webp` and `-full.webp`) with click-to-zoom and a full-screen viewer (`src/components/PlanViewer.jsx`). To add one for another plan, put `plan-<id>-800.webp` and `plan-<id>-full.webp` in that folder and add `planImg: { src: 'plans/plan-<id>', w, h }` to that plan in `CONFIGS` (`src/data.js`). Plans without an image keep the interactive drawing.
+
 ## Performance & fallbacks
 
 - **Low-power mode** turns on automatically on screens ≤ 820 px, or on devices with ≤ 4 CPU cores or ≤ 4 GB memory. It disables water reflections, shadows and bloom, and lowers pixel ratio.
-- `AdaptiveDpr` lowers resolution when frame rate drops.
-- **No WebGL:** an SVG/CSS illustrated backdrop replaces the canvas and all content still works.
+- A frame-rate monitor lowers resolution, bloom, reflections and shadows on slower graphics, and raises them again when there is headroom.
+- **No WebGL** (or if the 3D scene crashes): the photographic hero replaces the canvas and all content still works.
 - Scroll reveals (heading line masks, fades, clip-path photo wipes) use GSAP ScrollTrigger batches and run once per element. `prefers-reduced-motion` turns them off.
 - Three.js, R3F and GSAP are split into separate cached chunks. The 3D scene is lazy-loaded.
-
----
-
-Designed & Developed by **Digital by Hasina**

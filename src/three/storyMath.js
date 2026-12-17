@@ -43,7 +43,8 @@ export function keyframes(yf, aspect = 1.6) {
   const t = (x, y, z) => [x * K, y * K, z * K]
   const P = aspect < 1 ? 0 : 5.5 // shift the dollhouse right so the room list fits on the left
   return [
-    [0.0, E(34, 17, 214), t(-56 * sideShift, aspect < 1 ? 42 : 64, 0), 40],
+    // hero: pulled back over the water so the whole building, the promenade and the bay read; building on the right
+    [0.0, E(40, 13, 296), t(-66 * sideShift, aspect < 1 ? -9 : 50, 0), 38],
     [0.5, E(44, 30, 222), t(-6 * sideShift, 62 + U * 0.5, 0), 39],
     [1.0, E(52, 52, 210), t(34 * sideShift, 60 + U, 0), 38],
     [1.45, [44 * far * K, yf * 0.5 + 32 * K, 172 * far * K], [30 * sideShift * K, yf * 0.45 + (34 + U) * K, 0], 38],

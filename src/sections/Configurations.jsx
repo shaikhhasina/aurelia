@@ -4,6 +4,7 @@ import SectionHeading from '../components/SectionHeading'
 import { DownloadIcon, WhatsAppIcon } from '../components/Icons'
 import { useStore } from '../store'
 import { scrollToSection } from '../scroll'
+import PlanViewer from '../components/PlanViewer'
 
 function Plan({ cfg }) {
   const [hover, setHover] = useState(null)
@@ -81,7 +82,7 @@ export default function Configurations() {
           </div>
         </div>
         <div key={cfg.id} data-clip className="gold-frame pointer-events-auto mt-14 grid items-center gap-10 rounded-[28px] bg-gradient-to-br from-navy-900/90 to-navy-950/90 p-6 md:p-12 lg:grid-cols-[1.15fr_1fr]">
-          <Plan cfg={cfg} />
+          {cfg.planImg ? <PlanViewer plan={cfg.planImg} title={cfg.title} /> : <Plan cfg={cfg} />}
           <div>
             <h3 className="h-card !text-[2.25rem]">{cfg.title}</h3>
             <div className="mt-6 grid grid-cols-2 gap-6">

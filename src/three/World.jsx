@@ -7,6 +7,7 @@ import { skylineTextures, glowTexture, poolTexture, stoneTexture, frondTexture, 
 import { story, useStore } from '../store'
 import { modes, lerp } from './storyMath'
 import { rrShape, extrudeUp } from './Tower'
+import { Palms as LushPalms, Planting } from './Vegetation'
 import { PODIUM_H } from '../data'
 import { ASSETS } from '../config/assets'
 
@@ -34,25 +35,26 @@ const skyFrag = /* glsl */ `
   void main() {
     vec3 d = normalize(vDir);
     float h = d.y;
-    vec3 zenith = lin(vec3(0.06, 0.10, 0.24));
-    vec3 upper  = lin(vec3(0.16, 0.26, 0.52));
-    vec3 lower  = lin(vec3(0.42, 0.47, 0.74));
-    vec3 band   = lin(vec3(0.80, 0.62, 0.72));
-    vec3 warm   = lin(vec3(0.99, 0.72, 0.52));
+    // golden dusk: slate-blue overhead, peach and amber toward the horizon
+    vec3 zenith = lin(vec3(0.09, 0.12, 0.24));
+    vec3 upper  = lin(vec3(0.27, 0.31, 0.47));
+    vec3 lower  = lin(vec3(0.70, 0.56, 0.58));
+    vec3 band   = lin(vec3(0.97, 0.70, 0.48));
+    vec3 warm   = lin(vec3(1.00, 0.66, 0.38));
     vec3 col = mix(band, lower, smoothstep(0.0, 0.07, h));
     col = mix(col, upper, smoothstep(0.07, 0.3, h));
     col = mix(col, zenith, smoothstep(0.3, 0.85, h));
     // afterglow toward the west (left of the hero view)
     vec2 hz = normalize(d.xz + 1e-4);
-    float west = pow(max(0.0, dot(hz, normalize(vec2(-0.95, -0.3)))), 4.0);
-    col = mix(col, warm, west * (1.0 - smoothstep(0.0, 0.2, h)) * 0.85);
+    float west = pow(max(0.0, dot(hz, normalize(vec2(-0.8, -0.6)))), 2.2);
+    col = mix(col, warm, west * (1.0 - smoothstep(0.0, 0.28, h)) * 0.9);
     // clouds
     if (h > 0.0) {
       vec2 uv = d.xz / (h + 0.12) * 1.6 + vec2(uTime * 0.004, 0.0);
       float c = smoothstep(0.52, 0.85, fbm(uv * 1.3));
       float lowness = 1.0 - smoothstep(0.03, 0.4, h);
-      vec3 lit = mix(lin(vec3(0.86, 0.66, 0.74)), warm, west * 0.8);
-      vec3 cloudCol = mix(lin(vec3(0.22, 0.26, 0.42)), lit, lowness);
+      vec3 lit = mix(lin(vec3(0.95, 0.66, 0.55)), warm, west * 0.85);
+      vec3 cloudCol = mix(lin(vec3(0.36, 0.33, 0.45)), lit, lowness);
       col = mix(col, cloudCol, c * 0.75 * smoothstep(0.0, 0.05, h));
     }
     col = mix(col, lin(vec3(0.10, 0.12, 0.20)), smoothstep(0.0, -0.04, h));
@@ -84,7 +86,7 @@ function Sky() {
 // Atmospheric haze outside; navy void in the dollhouse
 function FogController() {
   const { scene, size } = useThree()
-  const outside = useMemo(() => new THREE.Color('#7480b4'), [])
+  const outside = useMemo(() => new THREE.Color('#9a8395'), [])
   const navy = useMemo(() => new THREE.Color('#0a1428'), [])
   useLayoutEffect(() => {
     scene.fog = new THREE.Fog(outside.clone(), 700, 5600)
@@ -109,7 +111,7 @@ const SHORE_Z = 34
 const shoreX = (z) => -150 + (z - SHORE_Z) * 0.3
 
 function Water() {
-  const lowPower = useStore((st) => st.lowPower)
+  const lowPower = useStore((st) => st.lowPower || st.quality === 0)
   const ripple = useMemo(() => rippleNormal(), [])
   const ref = useRef()
   useFrame(() => {
@@ -119,7 +121,7 @@ function Water() {
     <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
       <planeGeometry args={[12000, 12000]} />
       {lowPower ? (
-        <meshStandardMaterial color="#14284a" metalness={0.9} roughness={0.12} normalMap={ripple} normalScale={[0.3, 0.3]} envMapIntensity={1.4} />
+        <meshStandardMaterial color="#24283f" metalness={0.9} roughness={0.12} normalMap={ripple} normalScale={[0.3, 0.3]} envMapIntensity={1.4} />
       ) : (
         <MeshReflectorMaterial
           blur={[220, 40]}
@@ -131,7 +133,7 @@ function Water() {
           mirror={0.9}
           roughness={0.6}
           metalness={0.55}
-          color="#1a2c52"
+          color="#2a2c48"
         />
       )}
     </mesh>
@@ -174,12 +176,12 @@ function Land() {
   }, [])
   return (
     <group>
-      <mesh geometry={geo} position={[0, 0.4, 0]}>
+      <mesh geometry={geo} position={[0, 0.4, 0]} receiveShadow>
         <meshStandardMaterial color="#1c2230" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       {/* landscaped grounds around the tower */}
-      <mesh geometry={grounds} position={[0, 0.42, 0]}>
-        <meshStandardMaterial color="#26392a" roughness={1} side={THREE.DoubleSide} />
+      <mesh geometry={grounds} position={[0, 0.42, 0]} receiveShadow>
+        <meshStandardMaterial color="#2c4a2c" roughness={1} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={drive} position={[0, 0.44, 0]}>
         <meshStandardMaterial color="#8f8576" roughness={0.8} side={THREE.DoubleSide} />
@@ -391,6 +393,63 @@ function Neighbours() {
   return <mesh geometry={geo} material={mat} />
 }
 
+// Distant headlands: soft, hazy ridgelines around the bay instead of a toy skyline
+function Headlands() {
+  const geo = useMemo(() => {
+    const ridge = (len, seg, base, amp, seed) => {
+      const g = new THREE.PlaneGeometry(len, 1, seg, 1)
+      const p = g.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i)
+        const top = p.getY(i) > 0
+        const u = x / len
+        const h = base + amp * (0.55 * Math.sin(u * 7.1 + seed) + 0.3 * Math.sin(u * 17.3 + seed * 2.1) + 0.15 * Math.sin(u * 41 + seed * 3.7)) * Math.sin(Math.PI * (u + 0.5)) // taper to the ends
+        p.setY(i, top ? Math.max(4, h) : -2)
+      }
+      g.translate(0, 0, 0)
+      return g
+    }
+    const a = ridge(7000, 220, 70, 80, 1.3) // behind the tower
+    a.translate(600, 0, -3300)
+    const b = ridge(6000, 200, 70, 90, 4.2) // across the bay, left of the hero view
+    b.rotateY(Math.PI / 2.6)
+    b.translate(-3900, 0, -1400)
+    const c = ridge(8000, 200, 70, 80, 2.4) // far shore seen from the residences
+    c.rotateY(Math.PI)
+    c.translate(0, 0, 3400)
+    return mergeGeometries([a, b, c])
+  }, [])
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial color="#3d3852" side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
+// Clipped shrubs and hedging: small, smooth forms (no blobby low-poly trees)
+function Shrubs({ spots }) {
+  const ref = useRef()
+  const geo = useMemo(() => {
+    const g = new THREE.SphereGeometry(1, 20, 12)
+    g.scale(1, 0.62, 1)
+    g.translate(0, 0.45, 0)
+    return g
+  }, [])
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2f4a2c', roughness: 0.9, emissive: '#3b3317', emissiveIntensity: 0.25 }), [])
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D()
+    spots.forEach(([x, y, z, s], i) => {
+      o.position.set(x, y, z)
+      o.rotation.set(0, rand() * Math.PI, 0)
+      o.scale.set(s * (1 + rand() * 0.4), s, s * (1 + rand() * 0.4))
+      o.updateMatrix()
+      ref.current.setMatrixAt(i, o.matrix)
+    })
+    ref.current.instanceMatrix.needsUpdate = true
+  }, [spots])
+  return <instancedMesh ref={ref} args={[geo, mat, spots.length]} />
+}
+
 // Additive glow sprites (lamps, uplights, aviation lights, distant city)
 function Glows({ points, color, size, opacity = 1 }) {
   const geo = useMemo(() => {
@@ -422,7 +481,7 @@ function usePalmGeometry() {
     const n = 14
     for (let i = 0; i < n; i++) {
       const L = 4.4 + rand() * 1.2
-      const leaf = new THREE.PlaneGeometry(1.5, L, 1, 10)
+      const leaf = new THREE.PlaneGeometry(2.3, L, 2, 10)
       leaf.translate(0, L / 2, 0)
       const lp = leaf.attributes.position
       for (let j = 0; j < lp.count; j++) {
@@ -446,8 +505,8 @@ function Palms({ spots }) {
   const cRef = useRef()
   const mats = useMemo(
     () => ({
-      trunk: new THREE.MeshStandardMaterial({ color: '#8b7358', roughness: 0.95, emissive: '#ffae66', emissiveIntensity: 0.35 }),
-      crown: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.45, side: THREE.DoubleSide, color: '#9fc58a', roughness: 0.8, emissive: '#4c5a22', emissiveIntensity: 0.35 }),
+      trunk: new THREE.MeshStandardMaterial({ color: '#6b5a48', roughness: 0.95, emissive: '#ffae66', emissiveIntensity: 0.1 }),
+      crown: new THREE.MeshStandardMaterial({ map: frondTexture(), alphaTest: 0.4, side: THREE.DoubleSide, color: '#7fa673', roughness: 0.8, emissive: '#3c4a1c', emissiveIntensity: 0.3 }),
     }),
     []
   )
@@ -457,13 +516,13 @@ function Palms({ spots }) {
       const ry = rand() * Math.PI * 2
       o.position.set(x, y, z)
       o.rotation.set(0, ry, 0)
-      o.scale.set(1, h, 1)
+      o.scale.set(1.25, h, 1.25)
       o.updateMatrix()
       tRef.current.setMatrixAt(i, o.matrix)
       const lean = new THREE.Vector3(h * 0.14, h, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry)
       o.position.set(x + lean.x, y + h, z + lean.z)
       o.rotation.set(0, rand() * Math.PI * 2, 0)
-      o.scale.setScalar(0.9 + rand() * 0.25)
+      o.scale.setScalar(1.35 + rand() * 0.3)
       o.updateMatrix()
       cRef.current.setMatrixAt(i, o.matrix)
     })
@@ -621,6 +680,13 @@ function HideInPlan({ children }) {
   return <group ref={ref}>{children}</group>
 }
 
+// lawn tufts: the grounds and the planted verge along the promenade
+const LAWN = {
+  count: 5200,
+  areas: [[-122, 42, -40, 20], [-140, 300, SHORE_Z - 13.5, SHORE_Z - 8.6], [-60, 120, SHORE_Z - 13.5, SHORE_Z - 8.6]],
+  avoid: (x, z) => (Math.abs(x) < 18 && Math.abs(z) < 19) || (Math.abs(x) < 21 && z > 17),
+}
+
 export default function World() {
   const scape = useMemo(() => {
     const palms = []
@@ -629,15 +695,29 @@ export default function World() {
     const uplights = []
     const street = []
     const distant = []
-    // promenade: palms in a rhythm with canopy trees between
-    for (let x = shoreX(SHORE_Z) + 30; x < 680; x += 16) {
-      palms.push([x, 0.7, SHORE_Z - 6.5, 9 + rand() * 4])
-      uplights.push([x, 1.2, SHORE_Z - 6.5])
-      if (rand() > 0.35) trees.push([x + 8, 0.7, SHORE_Z - 13, 0.9 + rand() * 0.4])
+    // promenade: palms in irregular groups of one to three, never on a fixed beat,
+    // over a planted verge of shrubs, flowering bougainvillea and ornamentals
+    for (let x = shoreX(SHORE_Z) + 26; x < 680; ) {
+      const n = rand() < 0.3 ? 2 : rand() < 0.12 ? 3 : 1
+      for (let k = 0; k < n; k++) {
+        const px = x + k * (2.2 + rand() * 1.6)
+        const pz = SHORE_Z - 6.2 - rand() * 3 + (k % 2) * 1.6
+        if (Math.abs(px) < 16) continue // keep the view of the entrance clear
+        palms.push([px, 0.6, pz, 9.5 + rand() * 5 - k * 1.2])
+        if (k === 0) uplights.push([px, 1.2, pz])
+      }
+      x += 10 + rand() * 11 + n * 2
     }
-    for (let z = SHORE_Z - 30; z > -500; z -= 18) {
-      palms.push([shoreX(z) + 7, 0.7, z, 9 + rand() * 4])
+    for (let x = shoreX(SHORE_Z) + 22; x < 680; x += 1.4 + rand() * 2.6) {
+      if (x > 320 && rand() < 0.5) continue // thinner planting far from the hero view
+      trees.push([x, 0.45, SHORE_Z - 9.5 - rand() * 3.5, 0.75 + rand() * 0.6])
+      if (rand() < 0.35) trees.push([x + rand(), 0.45, SHORE_Z - 13 - rand() * 2, 0.9 + rand() * 0.7])
+    }
+    for (let z = SHORE_Z - 30; z > -500; z -= 13 + rand() * 10) {
+      palms.push([shoreX(z) + 6 + rand() * 3, 0.6, z + rand() * 4, 9 + rand() * 5])
+      if (rand() < 0.35) palms.push([shoreX(z) + 9 + rand() * 2, 0.6, z + 3 + rand() * 2, 8 + rand() * 3])
       uplights.push([shoreX(z) + 7, 1.2, z])
+      for (let k = 0; k < 4; k++) trees.push([shoreX(z) + 5 + rand() * 7, 0.45, z + rand() * 10, 0.7 + rand() * 0.6])
     }
     // lamp heads along the water
     for (let x = shoreX(SHORE_Z) + 24; x < 700; x += 14) lamps.push([x, 4.9, SHORE_Z - 1.2])
@@ -648,29 +728,32 @@ export default function World() {
       ;[[-17, 22.5], [17, 22.5], [-17, 14], [17, 14], [-27, -12], [27, -12], [-27, 20], [27, 20]].forEach(([x, z]) => palms.push([x, PODIUM_H + 0.2, z, 6 + rand() * 2]))
       for (let i = 0; i < 12; i++) trees.push([(i % 2 ? 1 : -1) * (24 + rand() * 4), PODIUM_H + 0.3, -14 + i * 3.2, 0.55 + rand() * 0.2])
     } else {
-      // entrance court planting around the model's base
-      ;[[-30, 26], [30, 26], [-34, 0], [34, 0], [-30, -24], [30, -24]].forEach(([x, z]) => palms.push([x, 0.5, z, 10 + rand() * 3]))
+      // entrance court: palm groups framing the building, set in planted beds
+      ;[[-29, 24], [-25, 27], [29, 24], [33, 21], [-36, 2], [-34, -9], [36, -2], [-31, -27], [31, -27], [35, -18]].forEach(([x, z]) => palms.push([x + rand() * 2, 0.5, z + rand() * 2, 9.5 + rand() * 5]))
     }
-    // streets
-    for (let x = -120; x < 700; x += 26) {
-      trees.push([x, 0.6, -64, 1 + rand() * 0.3])
-      street.push([x + 13, 7.5, -44])
+    // planted beds ringing the building, flowering shrubs at the corners, hedging along the drive
+    for (let a = 0; a < Math.PI * 2; a += 0.07 + rand() * 0.06) {
+      const rx = 24 + rand() * 4, rz = 24 + rand() * 4
+      const x = Math.cos(a) * rx, z = Math.sin(a) * rz
+      if (z > 18 && Math.abs(x) < 21) continue // keep the entrance drive open
+      trees.push([x, 0.45, z, 0.8 + rand() * 0.7])
+      if (rand() < 0.4) trees.push([x * 1.12, 0.45, z * 1.12, 0.6 + rand() * 0.5])
     }
-    for (let z = -40; z < 20; z += 12) trees.push([62, 0.6, z, 0.9 + rand() * 0.3])
-    // gardens around the podium
-    for (let i = 0; i < 26; i++) {
-      const x = -118 + rand() * 80
-      const z = -38 + rand() * 60
-      trees.push([x, 0.5, z, 0.8 + rand() * 0.5])
-      if (i % 3 === 0) uplights.push([x, 1, z])
+    for (let x = -19; x <= 19; x += 2.4 + rand()) { if (Math.abs(x) > 4) { trees.push([x, 0.45, 19.5 + rand(), 0.6 + rand() * 0.3]) } }
+    // garden groves west of the building
+    for (let g = 0; g < 9; g++) {
+      const cx = -110 + rand() * 70, cz = -34 + rand() * 54
+      const n = 1 + Math.floor(rand() * 3)
+      for (let k = 0; k < n; k++) palms.push([cx + (rand() - 0.5) * 6, 0.5, cz + (rand() - 0.5) * 6, 8.5 + rand() * 5])
+      for (let k = 0; k < 8; k++) trees.push([cx + (rand() - 0.5) * 12, 0.45, cz + (rand() - 0.5) * 12, 0.7 + rand() * 0.9])
+      if (g % 2 === 0) uplights.push([cx, 1, cz])
     }
-    for (let i = 0; i < 6; i++) palms.push([-60 + i * 9 + rand() * 3, 0.5, 20 + rand() * 4, 10 + rand() * 3])
-    // distant city sparkle near the skyline clusters
-    for (let i = 0; i < 900; i++) {
+    for (let x = -118; x < 40; x += 2.2 + rand() * 1.5) trees.push([x, 0.45, -40 + rand(), 0.8 + rand() * 0.4])
+    // a few warm lights along the far shoreline, below the headlands
+    for (let i = 0; i < 160; i++) {
       const r = rand()
-      if (r < 0.45) distant.push([-2300 + (rand() - 0.5) * 1900, 2 + rand() * 30, -1500 + (rand() - 0.5) * 900])
-      else if (r < 0.75) distant.push([(rand() - 0.5) * 4200, 2 + rand() * 20, 2300 + (rand() - 0.5) * 700])
-      else distant.push([400 + (rand() - 0.5) * 3000, 2 + rand() * 12, -2600 + (rand() - 0.5) * 800])
+      if (r < 0.5) distant.push([600 + (rand() - 0.5) * 5200, 3 + rand() * 6, -3250 + rand() * 60])
+      else distant.push([(rand() - 0.5) * 5000, 3 + rand() * 4, 3350 + rand() * 40])
     }
     return { palms, trees, lamps, uplights, street, distant }
   }, [])
@@ -682,15 +765,13 @@ export default function World() {
       <HideInPlan>
         <Land />
         <Promenade />
-        <Skyline />
-        <Neighbours />
+        <Headlands />
         {!ASSETS.tower && !ASSETS.towerImage && !ASSETS.towerStack && <Podium />}
-        <Palms spots={scape.palms} />
-        <CanopyTrees spots={scape.trees} />
+        <LushPalms spots={scape.palms} />
+        <Planting spots={scape.trees} lawn={LAWN} />
         <Glows points={scape.lamps} color="#ffd394" size={7} />
         <Glows points={scape.uplights} color="#ffb96b" size={5} opacity={0.8} />
-        <Glows points={scape.street} color="#ffe6c4" size={8} />
-        <Glows points={scape.distant} color="#ffd6a0" size={16} opacity={0.85} />
+        <Glows points={scape.distant} color="#ffd6a0" size={9} opacity={0.6} />
       </HideInPlan>
     </group>
   )

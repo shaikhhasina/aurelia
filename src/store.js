@@ -15,8 +15,12 @@ export const useStore = create((set) => ({
   prefConfig: null,
   lowPower: false,
   setLowPower: (lowPower) => set({ lowPower }),
+  // 0 = lowest … 2 = full; stepped by the frame-rate monitor in Experience.jsx
+  frozen: false,
+  quality: 2,
+  setQuality: (quality) => set({ quality }),
 }))
-if (typeof window !== 'undefined') window.__story = story // handy for debugging
+if (typeof window !== 'undefined') { window.__story = story; window.__aurelia = useStore } // handy for debugging
 
 // DOM layer (fixed, behind the content) that drei <Html> labels are portalled into
 export const sceneLayer = { get current() { return document.getElementById('scene-layer') } }

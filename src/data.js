@@ -57,13 +57,14 @@ export const ROOMS = [
 
 // Amenity photography lives in /public/images/ as <img>-800.webp and <img>-1600.webp.
 // To change a photo, replace both files (16:9, WebP) and keep the names, or point `img` at new ones.
+// Amenity copy is descriptive only: no sizes, counts or services until the project confirms them.
 export const AMENITIES = [
-  { id: 'pool', img: 'pool', title: 'Infinity Pool', copy: 'A 40-metre infinity edge suspended over the bay, heated year-round with private cabanas.', stat: '40 m edge', pos: 'center 60%' },
-  { id: 'gym', img: 'gym', title: 'Modern Gymnasium', copy: 'Bay-view cardio, strength studio and free weights in oak and brass, with trainers on call.', stat: '6,000 sq ft', pos: 'center' },
-  { id: 'garden', img: 'garden', title: 'Landscaped Gardens', copy: 'Two acres of tropical gardens, reflecting pools, a waterfront pavilion and shaded walking trails.', stat: '2 acres', pos: 'center' },
-  { id: 'club', img: 'club', title: 'The Clubhouse', copy: 'Private dining, a residents\' lounge, library and a screening room for residents and guests.', stat: '18,000 sq ft', pos: 'center' },
-  { id: 'rooftop', img: 'rooftop', title: 'Rooftop Lounge', copy: 'Sunset over the bay from fire-lit terraces and a marble sky bar on the roof.', stat: 'Rooftop', pos: 'center' },
-  { id: 'kids', img: 'kids', title: "Children's Play Area", copy: 'A shaded timber play garden with swings, climbing nets and a slide, beside a lounge for parents.', stat: 'Ages 2–12', pos: 'center' },
+  { id: 'pool', img: 'pool', title: 'Infinity Pool', tag: 'Leisure', copy: 'An infinity-edge pool with a sun deck, set against open views of the water.', pos: 'center 60%' },
+  { id: 'gym', img: 'gym', title: 'Modern Gymnasium', tag: 'Wellness', copy: 'A light-filled gymnasium for cardio, strength and free-weight training.', pos: 'center' },
+  { id: 'garden', img: 'garden', title: 'Landscaped Gardens', tag: 'Outdoors', copy: 'Green, landscaped grounds with shaded paths and quiet places to sit.', pos: 'center' },
+  { id: 'club', img: 'club', title: 'The Clubhouse', tag: 'Social', copy: 'A residents\' clubhouse with a lounge and spaces to gather and entertain.', pos: 'center' },
+  { id: 'rooftop', img: 'rooftop', title: 'Rooftop Lounge', tag: 'Evenings', copy: 'A lounge at the top of the tower for evenings above the water.', pos: 'center' },
+  { id: 'kids', img: 'kids', title: "Children's Play Area", tag: 'Family', copy: 'A dedicated outdoor play area for younger residents.', pos: 'center' },
 ]
 
 // Responsive WebP URL for an Unsplash photo id
@@ -113,6 +114,8 @@ export const CONFIGS = [
   {
     id: '3bhk',
     title: '3 BHK Residence',
+    // furnished 2D plan image (public/images/plans/plan-3bhk-800.webp and -full.webp)
+    planImg: { src: 'plans/plan-3bhk', w: 1254, h: 1254 },
     carpet: '1,780 sq ft',
     saleable: '2,450 sq ft',
     price: '₹ 4.10 Cr',

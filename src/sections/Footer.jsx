@@ -35,7 +35,6 @@ export default function Footer() {
       </p>
       <div className="mx-auto mt-6 flex max-w-[1400px] flex-col justify-between gap-3 border-t border-ivory/10 pt-6 text-[11px] text-ivory/40 md:flex-row">
         <span>© {new Date().getFullYear()} {PROJECT.fullName}</span>
-        <span>Designed &amp; Developed by <span className="text-gold">Digital by Hasina</span></span>
       </div>
     </footer>
   )

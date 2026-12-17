@@ -1,7 +1,7 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, AdaptiveDpr } from '@react-three/drei'
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import World from './World'
 import Tower from './Tower'
@@ -18,7 +18,7 @@ function CameraRig({ yRef }) {
     const d = Math.min(dt, 0.05)
     // glide between floors when a new one is selected
     const targetY = floorBaseY(levelToIndex(level))
-    yRef.current = THREE.MathUtils.damp(yRef.current, targetY, 3.2, d)
+    yRef.current = window.__snap ? targetY : THREE.MathUtils.damp(yRef.current, targetY, 3.2, d)
     const frames = keyframes(yRef.current, size.width / size.height)
     const fov = sampleCamera(frames, story.s, tmp.pos, tmp.tgt)
     const md = modes(story.s)
@@ -36,13 +36,13 @@ function CameraRig({ yRef }) {
       tmp.look.copy(tmp.tgt)
       tmp.first = false
     } else {
-      const k = 1 - Math.exp(-d * 9)
+      const k = window.__snap ? 1 : 1 - Math.exp(-d * 9)
       camera.position.lerp(tmp.pos, k)
       tmp.look.lerp(tmp.tgt, k)
     }
     camera.lookAt(tmp.look)
     if (Math.abs(camera.fov - fov) > 0.01) {
-      camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-d * 6))
+      camera.fov = window.__snap ? fov : lerp(camera.fov, fov, 1 - Math.exp(-d * 6))
       camera.updateProjectionMatrix()
     }
   })
@@ -54,6 +54,7 @@ function Lights({ yRef }) {
   const target = useMemo(() => new THREE.Object3D(), [])
   const dusk = useRef()
   const lowPower = useStore((st) => st.lowPower)
+  const quality = useStore((st) => st.quality)
   useFrame(() => {
     const md = modes(story.s)
     const y = yRef.current
@@ -63,14 +64,31 @@ function Lights({ yRef }) {
       target.updateMatrixWorld()
       studio.current.intensity = 0.35 + md.plan * 2.6
     }
-    if (dusk.current) dusk.current.intensity = 1.3 * (1 - md.plan * 0.6)
+    if (dusk.current) dusk.current.intensity = 1.75 * (1 - md.plan * 0.6)
   })
   return (
     <>
       {/* dusk: cool sky fill, warm afterglow rim from the west, soft front fill */}
-      <hemisphereLight args={['#8f9fd6', '#2a2632', 0.95]} />
+      <hemisphereLight args={['#b3a8c6', '#2e2a30', 0.95]} />
       <ambientLight intensity={0.12} color="#c9d6f0" />
-      <directionalLight ref={dusk} position={[-420, 110, -120]} color="#ffb79c" intensity={1.3} />
+      {/* low sunset sun: long, soft shadows from the palms across the grounds and promenade */}
+      <directionalLight
+        ref={dusk}
+        position={[-400, 105, -115]}
+        color="#ffb27a"
+        intensity={1.3}
+        castShadow={!lowPower && quality >= 2}
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.06}
+        shadow-radius={6}
+        shadow-camera-left={-170}
+        shadow-camera-right={170}
+        shadow-camera-top={120}
+        shadow-camera-bottom={-120}
+        shadow-camera-near={200}
+        shadow-camera-far={700}
+      />
       <directionalLight position={[160, 90, 320]} color="#a9b9e8" intensity={0.45} />
       <primitive object={target} />
       <directionalLight
@@ -106,23 +124,46 @@ function Reflections() {
   )
 }
 
+// Frame-rate watchdog: steps resolution and effects down on slower GPUs (laptop integrated
+// graphics) and back up when there is headroom, so scrolling stays smooth.
+const DPR = [0.8, 1.1, 1.75]
+function Quality() {
+  const quality = useStore((st) => st.quality)
+  const setDpr = useThree((st) => st.setDpr)
+  useEffect(() => { setDpr(Math.min(window.devicePixelRatio || 1, DPR[quality])) }, [quality, setDpr])
+  if (/[?&]hq/.test(location.search)) return null // full quality for screenshots
+  return (
+    <PerformanceMonitor
+      bounds={() => [40, 58]}
+      flipflops={4}
+      onDecline={() => { const q = useStore.getState().quality; if (q > 0) useStore.getState().setQuality(q - 1) }}
+      onIncline={() => { const q = useStore.getState().quality; if (q < 2) useStore.getState().setQuality(q + 1) }}
+    />
+  )
+}
+
 export default function Experience() {
   const lowPower = useStore((st) => st.lowPower)
+  const quality = useStore((st) => st.quality)
+  const effects = !lowPower && quality >= 1
+  const frozen = useStore((st) => st.frozen) // stills rendering only
   const yRef = useRef(floorBaseY(levelToIndex(useStore.getState().level)))
   return (
     <Canvas
       shadows={!lowPower}
       dpr={lowPower ? [1, 1.25] : [1, 1.75]}
+      frameloop={frozen ? 'never' : 'always'}
       gl={{ antialias: !lowPower ? false : true, powerPreference: 'high-performance', toneMappingExposure: 1.05 }}
       camera={{ fov: 40, near: 0.3, far: 12000, position: [36, 12, 214] }}
       onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault())
         gl.localClippingEnabled = true // the GLB tower is split per storey with clipping planes
         gl.toneMapping = THREE.ACESFilmicToneMapping
       }}
       eventSource={document.getElementById('root')}
       eventPrefix="client"
     >
-      <AdaptiveDpr pixelated={false} />
+      <Quality />
       <CameraRig yRef={yRef} />
       <Lights yRef={yRef} />
       <Suspense fallback={null}>
@@ -131,8 +172,8 @@ export default function Experience() {
         <Tower yRef={yRef} />
         <Apartment yRef={yRef} />
       </Suspense>
-      {!lowPower && (
-        <EffectComposer multisampling={4} disableNormalPass>
+      {effects && (
+        <EffectComposer multisampling={quality === 2 ? 4 : 0} disableNormalPass>
           <Bloom mipmapBlur intensity={0.7} luminanceThreshold={1.0} luminanceSmoothing={0.25} radius={0.65} />
           <Vignette eskil={false} offset={0.3} darkness={0.45} />
         </EffectComposer>

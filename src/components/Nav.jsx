@@ -12,22 +12,20 @@ const LINKS = [
   ['contact', 'Contact'],
 ]
 
-export function Logo({ className = '' }) {
+export function Logo({ className = '', light = false }) {
   return (
-    <span className={`flex items-center gap-3 ${className}`}>
-      <svg viewBox="0 0 40 40" className="h-8 w-8" aria-hidden="true">
-        <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9" fill="none" stroke="#d8b878" strokeWidth="1.2" />
-        <path d="M20 8 L30 32 H26.4 L20 15.6 L13.6 32 H10 Z" fill="#d8b878" />
-        <path d="M15.6 26 H24.4" stroke="#d8b878" strokeWidth="1.2" />
-      </svg>
-      <span className="leading-none">
-        <span className="block font-display text-xl tracking-[0.28em] text-ivory">AURELIA</span>
-        <span className="mt-1 block text-[8px] tracking-[0.42em] text-gold uppercase">Luxury Residences</span>
+    <span className={`flex items-center gap-4 ${className}`}>
+      <span className="font-display text-[2.6rem] leading-none font-medium text-[#C9A66B] italic" aria-hidden="true">A</span>
+      <span className={`h-9 w-px ${light ? 'bg-[#C9A66B]/60' : 'bg-gold/50'}`} aria-hidden="true" />
+      <span className="text-left leading-none">
+        <span className={`block font-display text-[1.45rem] font-medium tracking-[0.2em] ${light ? 'text-[#101D32]' : 'text-ivory'}`}>AURELIA</span>
+        <span className={`mt-1 block text-[8px] tracking-[0.42em] uppercase ${light ? 'text-[#101D32]/70' : 'text-gold'}`}>Luxury Residences</span>
       </span>
     </span>
   )
 }
 
+// Ivory header: sticky, navy text, champagne-gold accents, rectangular Book a Visit
 export default function Nav() {
   const section = useStore((s) => s.section)
   const [open, setOpen] = useState(false)
@@ -38,6 +36,11 @@ export default function Nav() {
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
   }, [])
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const go = (id) => {
     setOpen(false)
     scrollToSection(id)
@@ -45,45 +48,46 @@ export default function Nav() {
   const activeId = ['hero', 'floors', 'plan', 'walkthrough', 'amenities', 'residences', 'contact'][section]
   return (
     <header className="fixed inset-x-0 top-0 z-40">
-      {/* backdrop appears once the page scrolls so links never sit on top of content */}
-      <div
-        className={`absolute inset-0 border-b transition-all duration-500 ${
-          scrolled || open ? 'border-gold/15 bg-navy-950/72 shadow-[0_12px_40px_-20px_rgba(0,0,0,.7)] backdrop-blur-xl backdrop-saturate-150' : 'border-transparent bg-gradient-to-b from-navy-950/55 to-transparent'
-        }`}
-      />
-      <div className={`relative mx-auto flex max-w-[1500px] items-center justify-between px-5 transition-all duration-500 md:px-10 ${scrolled ? 'py-3' : 'py-4 md:py-6'}`}>
-        <button onClick={() => go('hero')} aria-label="Aurelia home">
-          <Logo />
+      <div className={`absolute inset-0 border-b border-[#C9A66B]/30 bg-[#F5F1E8] transition-shadow duration-500 ${scrolled ? 'shadow-[0_10px_30px_-18px_rgba(16,29,50,.45)]' : ''}`} />
+      <div className={`relative mx-auto flex h-[var(--nav-h)] max-w-[1500px] items-center justify-between gap-6 px-5 transition-[height] duration-500 md:px-10`}>
+        <button onClick={() => go('hero')} aria-label="Aurelia home" className="shrink-0">
+          <Logo light />
         </button>
-        <nav className="hidden items-center gap-6 xl:gap-8 lg:flex">
-          {LINKS.map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => go(id)}
-              className={`relative text-[10.5px] font-medium tracking-[0.2em] uppercase transition-colors ${activeId === id ? 'text-gold-light' : 'text-ivory/75 hover:text-ivory'}`}
-            >
-              {label}
-              <span className={`absolute -bottom-1.5 left-0 h-px bg-gold transition-all duration-500 ${activeId === id ? 'w-full' : 'w-0'}`} />
-            </button>
-          ))}
+        <nav className="hidden items-center lg:flex" aria-label="Main">
+          <ul className="flex items-center gap-7 xl:gap-10">
+            {LINKS.map(([id, label]) => (
+              <li key={id}>
+                <button
+                  onClick={() => go(id)}
+                  aria-current={activeId === id ? 'true' : undefined}
+                  className={`group relative py-2 text-[11px] font-medium tracking-[0.18em] uppercase transition-colors ${activeId === id ? 'text-[#101D32]' : 'text-[#101D32]/70 hover:text-[#101D32]'}`}
+                >
+                  {label}
+                  <span className={`absolute -bottom-0.5 left-1/2 h-px -translate-x-1/2 bg-[#C9A66B] transition-all duration-500 ${activeId === id ? 'w-full' : 'w-0 group-hover:w-full'}`} />
+                </button>
+              </li>
+            ))}
+          </ul>
         </nav>
         <div className="flex items-center gap-3">
-          <button onClick={() => go('contact')} className="hidden rounded-full bg-gradient-to-br from-gold-light to-gold-deep px-5 py-2.5 text-[10px] font-semibold tracking-[0.22em] text-navy-900 uppercase shadow-[0_8px_24px_-10px_rgba(216,184,120,.8)] transition hover:brightness-110 sm:block">
+          <button onClick={() => go('contact')} className="hidden border border-[#101D32] bg-[#101D32] px-6 py-3 text-[10.5px] font-semibold tracking-[0.22em] text-[#F5F1E8] uppercase transition-colors duration-300 hover:border-[#C9A66B] hover:bg-[#C9A66B] hover:text-[#101D32] sm:block">
             Book a Visit
           </button>
-          <button className="flex h-10 w-10 flex-col items-center justify-center gap-1.5 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menu" aria-expanded={open}>
-            <span className={`h-px w-6 bg-ivory transition ${open ? 'translate-y-[3.5px] rotate-45' : ''}`} />
-            <span className={`h-px w-6 bg-ivory transition ${open ? '-translate-y-[3.5px] -rotate-45' : ''}`} />
+          <button className="flex h-11 w-11 flex-col items-center justify-center gap-1.5 lg:hidden" onClick={() => setOpen((v) => !v)} aria-label="Menu" aria-expanded={open}>
+            <span className={`h-px w-6 bg-[#101D32] transition ${open ? 'translate-y-[3.5px] rotate-45' : ''}`} />
+            <span className={`h-px w-6 bg-[#101D32] transition ${open ? '-translate-y-[3.5px] -rotate-45' : ''}`} />
           </button>
         </div>
       </div>
-      <div className={`fixed inset-0 -z-10 flex flex-col pt-16 items-center justify-center gap-7 bg-navy-950/95 backdrop-blur-xl transition-opacity duration-500 lg:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+      {/* mobile menu */}
+      <div className={`fixed inset-x-0 top-[var(--nav-h)] bottom-0 -z-10 flex flex-col items-center justify-center gap-6 bg-[#F5F1E8] transition-opacity duration-500 lg:hidden ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
         {LINKS.map(([id, label]) => (
-          <button key={id} onClick={() => go(id)} className="font-display text-[2.1rem] leading-tight text-ivory hover:text-gold">
+          <button key={id} onClick={() => go(id)} className="font-display text-[2rem] leading-tight font-medium text-[#101D32] hover:text-[#9c7d45]">
             {label}
           </button>
         ))}
-        <button onClick={() => go('contact')} className="btn-gold mt-4">Book a Private Visit</button>
+        <span className="my-1 h-px w-16 bg-[#C9A66B]" />
+        <button onClick={() => go('contact')} className="border border-[#101D32] bg-[#101D32] px-8 py-4 text-[11px] font-semibold tracking-[0.22em] text-[#F5F1E8] uppercase">Book a Private Visit</button>
       </div>
     </header>
   )
