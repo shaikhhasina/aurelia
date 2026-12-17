@@ -1,0 +1,22 @@
+import { create } from 'zustand'
+
+// Mutable, per-frame values (not React state, so the 3D loop never re-renders React).
+//  s      : story position. Integer = top of section N, fraction = progress through it.
+//  mouse  : normalised pointer for subtle parallax
+export const story = { s: 0, mouse: { x: 0, y: 0 } }
+
+export const useStore = create((set) => ({
+  level: 7,
+  setLevel: (level) => set({ level }),
+  activeRoom: null,
+  setActiveRoom: (activeRoom) => set({ activeRoom }),
+  section: 0,
+  setSection: (section) => set({ section }),
+  prefConfig: null,
+  lowPower: false,
+  setLowPower: (lowPower) => set({ lowPower }),
+}))
+if (typeof window !== 'undefined') window.__story = story // handy for debugging
+
+// DOM layer (fixed, behind the content) that drei <Html> labels are portalled into
+export const sceneLayer = { get current() { return document.getElementById('scene-layer') } }
