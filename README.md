@@ -46,8 +46,8 @@ vercel --prod   # promote to production
 
 | Section | Story position `s` | What the camera does |
 |---|---|---|
-| 1 Hero | 0 → 1 | Slow cinematic drift around the tower at blue hour |
-| 2 Floors | 1 → 2 | Pulls back to frame the tower, highlights the selected floor in gold, shows a callout card, then zooms to that floor |
+| 1 Hero | 0 → 1 | Shares one pinned building with Floors (`src/sections/BuildingStory.jsx`). The orbit starts with the first scroll while the copy fades. The 3D scene loads behind it, then rests |
+| 2 Floors | 1 → 2 | Pinned building orbit: 48 video frames scrubbed by scroll, with clickable gold floor hotspots. The 3D scene rests behind it and moves to the dollhouse view |
 | 3 Floor plan | 2 → 3 | Floors above lift away, the city fades to navy, and the furnished residence orbits as a dollhouse with clickable room hotspots |
 | 4 Walkthrough | 3 → 4 | Drops to eye level: living → dining → kitchen → hallway → master bedroom → balcony |
 | 5 Amenities | 4 → 5 | Flies out over the podium pool deck and gardens |
@@ -58,6 +58,18 @@ How it works:
 - `src/scroll.js` builds one scrubbed GSAP ScrollTrigger timeline that maps page scroll to `story.s`. Each section's segment is proportional to its height, so the animation reverses naturally when scrolling up.
 - `src/three/storyMath.js` holds all camera keyframes (`keyframes()`) and the mode blends (`modes()`). Edit these to change the choreography.
 - `src/three/Experience.jsx` → `CameraRig` samples the keyframes every frame and damps the camera toward them.
+
+## Building orbit (Floors section)
+
+- `src/components/BuildingSequence.jsx` draws `public/frames/building/` on a canvas. Scrolling down plays the frames forward, scrolling up plays them in reverse. No video or audio is played.
+- There are 48 frames in two sizes: 1280 px (about 3.7 MB) and 960 px for screens up to 820 px wide (about 2.4 MB). They load after the first screen, coarse to fine, and the closest loaded frame is shown. Frame 1 is also a plain image, used as the fallback and for `prefers-reduced-motion`.
+- `src/config/buildingTrack.js` holds the building's position in every frame. The highlight and hotspots read it, so **a new video needs new tracking values**.
+- To export the frames again from `public/videos/building-orbit.mp4`:
+
+```bash
+ffmpeg -i public/videos/building-orbit.mp4 -an -vf "fps=12" -frames:v 48 -c:v libwebp -quality 74 -compression_level 6 -preset photo public/frames/building/1280/frame-%03d.webp
+ffmpeg -i public/videos/building-orbit.mp4 -an -vf "fps=12,scale=960:-2:flags=lanczos" -frames:v 48 -c:v libwebp -quality 72 -compression_level 6 -preset photo public/frames/building/960/frame-%03d.webp
+```
 
 ## Project structure
 
@@ -150,7 +162,7 @@ All of it lives in `src/data.js`:
 - **Header** (`src/components/Nav.jsx`): sticky ivory bar (#F5F1E8), navy links (#101D32), champagne-gold accents (#C9A66B) and a rectangular Book a Visit button. On phones the links open in an ivory full-screen menu.
 - **Hero** (`src/sections/Hero.jsx`): copy on the left, the 3D building on the right, and an ivory feature strip at the bottom (Waterfront Living · Private Residences · Exceptional Amenities). The header and strip heights are `--nav-h` and `--bar-h` in `src/index.css`, so everything fits the first screen.
 - **3D setting**: golden-dusk sky, hazy headlands instead of a toy skyline, palms and clipped shrubs instead of low-poly trees. The hero camera is the first keyframe in `src/three/storyMath.js`.
-- **Photo fallback**: `public/images/photos/hero-*.webp` (ultra-wide 1280/1920/2560 and a portrait version for phones), made from your Golden Dusk preview. It shows while the 3D loads and whenever WebGL is unavailable. Add `?nowebgl` to the address to preview it.
+- **Lower sections and photo fallback**: Location, Pricing and Contact use the last orbit frame as their background (`src/components/SectionBackdrop.jsx`). The same frame shows when WebGL is unavailable (`StaticBackdrop.jsx`). Add `?nowebgl` to the address to preview it.
 
 ## Floor plan images
 
@@ -163,3 +175,8 @@ The 3 BHK plan in the Pricing section is an image (`public/images/plans/plan-3bh
 - **No WebGL** (or if the 3D scene crashes): the photographic hero replaces the canvas and all content still works.
 - Scroll reveals (heading line masks, fades, clip-path photo wipes) use GSAP ScrollTrigger batches and run once per element. `prefers-reduced-motion` turns them off.
 - Three.js, R3F and GSAP are split into separate cached chunks. The 3D scene is lazy-loaded.
+
+## Hero
+
+The hero opens on `public/hero/sunset.webp` and dissolves into the scroll-driven building video (`src/components/BuildingSequence.jsx`).
+The picture is 2422 x 1241: the original 1672 x 941 scene with extra sky and water added around it. If you replace it, update `SUNSET` in that file so its building still lines up with the one in the video.

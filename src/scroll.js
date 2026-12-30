@@ -3,8 +3,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { story, useStore } from './store'
 
 gsap.registerPlugin(ScrollTrigger)
+// after a slow frame (the 3D scene waking up) let scroll animations catch up instead of trailing behind
+gsap.ticker.lagSmoothing(500, 400)
 
 export const SECTION_IDS = ['hero', 'floors', 'plan', 'walkthrough', 'amenities', 'residences', 'contact']
+
+// Scroll distance over which the hero hands over to the Floors view
+export const heroExit = () => window.innerHeight * 0.6
 
 // Story position at the top of each section → used to scroll to exact camera states
 export function scrollToSection(id, offset = 0.02) {
@@ -54,7 +59,14 @@ export function createStory() {
   }
   build()
   let t
+  let w = window.innerWidth
+  let h = window.innerHeight
   const onResize = () => {
+    // phones: the address bar sliding in or out must not rebuild the timeline mid-scroll
+    const dh = Math.abs(window.innerHeight - h)
+    if (ScrollTrigger.isTouch === 1 && window.innerWidth === w && dh > 0 && dh < h * 0.25) return
+    w = window.innerWidth
+    h = window.innerHeight
     clearTimeout(t)
     t = setTimeout(() => { build(); ScrollTrigger.refresh() }, 200)
   }

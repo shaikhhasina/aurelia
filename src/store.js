@@ -17,6 +17,9 @@ export const useStore = create((set) => ({
   setLowPower: (lowPower) => set({ lowPower }),
   // 0 = lowest … 2 = full; stepped by the frame-rate monitor in Experience.jsx
   frozen: false,
+  // true while the hero and the building sequence hide the 3D scene, which then stops rendering
+  covered: true,
+  setCovered: (covered) => set({ covered }),
   quality: 2,
   setQuality: (quality) => set({ quality }),
 }))

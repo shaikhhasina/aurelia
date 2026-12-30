@@ -11,18 +11,22 @@ export const lerp = (a, b, t) => a + (b - a) * t
 
 // Mode factors (all 0..1) derived from story position
 export function modes(s) {
-  const planIn = smooth(1.82, 2.08, s)
+  // The Floors section (s 1 → 1.69) is covered by the building sequence (BuildingSequence.jsx).
+  // The change from tower to dollhouse happens behind it, so the 3D exterior is never seen there.
+  const planIn = smooth(1.2, 1.5, s)
   const planOut = smooth(2.96, 3.14, s)
   const plan = planIn * (1 - planOut) // dollhouse: tower & city fade to navy
   return {
     plan,
     lift: plan, // floors above the residence lift away
-    facadeFade: smooth(1.62, 1.95, s) * (1 - smooth(4.55, 4.75, s)), // selected floor's facade dissolves to reveal the residence
-    apartment: s > 1.55 && s < 4.8,
+    facadeFade: smooth(1.2, 1.45, s) * (1 - smooth(4.55, 4.75, s)), // selected floor's facade dissolves to reveal the residence
+    apartment: s > 1.2 && s < 4.8,
+    // not drawn while they cannot be seen, to keep the walkthrough smooth
+    towerHidden: s > 2.5 && s < 4.02,
+    plantsHidden: s > 3.12 && s < 3.86,
     hotspots: s > 2.05 && s < 2.95,
     interior: smooth(3.04, 3.12, s) * (1 - smooth(3.96, 4.12, s)),
-    highlight: smooth(0.55, 0.95, s) * (1 - smooth(1.9, 2.1, s)),
-    callout: smooth(0.8, 1.0, s) * (1 - smooth(1.62, 1.78, s)),
+    highlight: smooth(0.55, 0.95, s) * (1 - smooth(1.0, 1.15, s)),
     hero: 1 - smooth(0.0, 0.85, s),
   }
 }
@@ -47,8 +51,9 @@ export function keyframes(yf, aspect = 1.6) {
     [0.0, E(40, 13, 296), t(-66 * sideShift, aspect < 1 ? -9 : 50, 0), 38],
     [0.5, E(44, 30, 222), t(-6 * sideShift, 62 + U * 0.5, 0), 39],
     [1.0, E(52, 52, 210), t(34 * sideShift, 60 + U, 0), 38],
-    [1.45, [44 * far * K, yf * 0.5 + 32 * K, 172 * far * K], [30 * sideShift * K, yf * 0.45 + (34 + U) * K, 0], 38],
-    [1.85, [22, yf + 9, 50], [0, yf + 1, 0], 42],
+    [1.2, E(52, 52, 210), t(34 * sideShift, 60 + U, 0), 38],
+    // hidden behind the building sequence: move to the dollhouse and wait there
+    [1.5, [17 * Z - P, yf + 27 * Z, 33 * Z], [-P, yf, 1], 42],
     [2.06, [17 * Z - P, yf + 27 * Z, 33 * Z], [-P, yf, 1], 42],
     [2.38, [-21 * Z - P, yf + 25 * Z, 27 * Z], [-P, yf, 0.5], 42],
     [2.7, [-7 * Z - P, yf + 33 * Z, 14 * Z], [-P, yf, 1], 42],

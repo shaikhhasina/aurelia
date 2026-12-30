@@ -1,3 +1,4 @@
+import SectionBackdrop from '../components/SectionBackdrop'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { PROJECT, CONFIGS, whatsappLink } from '../data'
@@ -44,7 +45,8 @@ export default function Contact() {
 
   return (
     <section id="contact" className="relative py-28 md:py-40">
-      <div className="absolute inset-0 bg-gradient-to-b from-navy-950/85 via-navy-950/55 to-navy-950/90" />
+      <SectionBackdrop />
+      <div className="absolute inset-0 bg-gradient-to-b from-navy-950/88 via-navy-950/75 to-navy-950/92" />
       <div className="relative mx-auto grid max-w-[1400px] gap-14 px-5 md:px-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
         <div>
           <SectionHeading eyebrow="Contact" lines={['Your Extraordinary', <span key="g" className="gold-italic">Address Awaits</span>]} intro="Arrange a private visit to the sales gallery and sample residence. Share your details and a relationship manager will be in touch to confirm." />

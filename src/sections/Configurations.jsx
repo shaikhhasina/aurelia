@@ -1,3 +1,4 @@
+import SectionBackdrop from '../components/SectionBackdrop'
 import { useState } from 'react'
 import { CONFIGS, PRICE_LIST, PROJECT, LOCATION, whatsappLink } from '../data'
 import SectionHeading from '../components/SectionHeading'
@@ -49,6 +50,7 @@ export default function Configurations() {
   }
   return (
     <section id="residences" className="relative py-28 md:py-40">
+      <SectionBackdrop />
       <div className="absolute inset-0 bg-navy-950/88" />
       <div className="relative mx-auto max-w-[1400px] px-5 md:px-10">
         {/* Location */}

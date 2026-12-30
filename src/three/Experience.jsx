@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
@@ -6,7 +6,10 @@ import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import World from './World'
 import Tower from './Tower'
 import Apartment from './Apartment'
+import WarmUp from './WarmUp'
+import { interiorMaterials } from './materials'
 import { story, useStore } from '../store'
+import { whenStill } from '../idle'
 import { floorBaseY, levelToIndex } from '../data'
 import { keyframes, sampleCamera, modes, lerp } from './storyMath'
 
@@ -14,6 +17,13 @@ function CameraRig({ yRef }) {
   const { camera, size } = useThree()
   const level = useStore((st) => st.level)
   const tmp = useMemo(() => ({ pos: new THREE.Vector3(), tgt: new THREE.Vector3(), look: new THREE.Vector3(), first: true }), [])
+  // after resting behind the building sequence, resume at the current shot instead of gliding from the old one
+  const covered = useStore((st) => st.covered)
+  useEffect(() => {
+    if (covered) return
+    tmp.first = true
+    yRef.current = floorBaseY(levelToIndex(useStore.getState().level))
+  }, [covered, tmp, yRef])
   useFrame(({ clock }, dt) => {
     const d = Math.min(dt, 0.05)
     // glide between floors when a new one is selected
@@ -147,18 +157,32 @@ export default function Experience() {
   const quality = useStore((st) => st.quality)
   const effects = !lowPower && quality >= 1
   const frozen = useStore((st) => st.frozen) // stills rendering only
+  const covered = useStore((st) => st.covered)
+  const [warm, setWarm] = useState(false)
+  // the scene is built one part at a time, between scrolls
+  const [built, setBuilt] = useState(0)
+  useEffect(() => {
+    let stop = false
+    whenStill(150, () => stop).then(() => { 
+      if (stop) return
+      if (built === 2) interiorMaterials() // draws the wood, marble and fabric textures
+      setBuilt((n) => Math.min(n + 1, 5))
+    })
+    return () => { stop = true }
+  }, [built])
   const yRef = useRef(floorBaseY(levelToIndex(useStore.getState().level)))
   return (
     <Canvas
       shadows={!lowPower}
       dpr={lowPower ? [1, 1.25] : [1, 1.75]}
-      frameloop={frozen ? 'never' : 'always'}
+      frameloop={frozen || covered || !warm ? 'never' : 'always'}
       gl={{ antialias: !lowPower ? false : true, powerPreference: 'high-performance', toneMappingExposure: 1.05 }}
       camera={{ fov: 40, near: 0.3, far: 12000, position: [36, 12, 214] }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', (e) => e.preventDefault())
         gl.localClippingEnabled = true // the GLB tower is split per storey with clipping planes
         gl.toneMapping = THREE.ACESFilmicToneMapping
+        gl.debug.checkShaderErrors = import.meta.env.DEV // the check makes the page wait for the graphics driver
       }}
       eventSource={document.getElementById('root')}
       eventPrefix="client"
@@ -168,9 +192,10 @@ export default function Experience() {
       <Lights yRef={yRef} />
       <Suspense fallback={null}>
         <Reflections />
-        <World />
-        <Tower yRef={yRef} />
-        <Apartment yRef={yRef} />
+        {built >= 1 && <World />}
+        {built >= 2 && <Tower yRef={yRef} />}
+        {built >= 4 && <Apartment yRef={yRef} />}
+        {built >= 5 && !warm && <WarmUp onDone={setWarm} offscreen={effects} />}
       </Suspense>
       {effects && (
         <EffectComposer multisampling={quality === 2 ? 4 : 0} disableNormalPass>

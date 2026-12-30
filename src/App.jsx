@@ -4,8 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Nav from './components/Nav'
 import CtaDock from './components/CtaDock'
 import StaticBackdrop from './components/StaticBackdrop'
-import Hero from './sections/Hero'
-import Floors from './sections/Floors'
+import BuildingStory from './sections/BuildingStory'
 import FloorPlan from './sections/FloorPlan'
 import Walkthrough from './sections/Walkthrough'
 import Amenities from './sections/Amenities'
@@ -14,8 +13,9 @@ import Contact from './sections/Contact'
 import Footer from './sections/Footer'
 import { createStory } from './scroll'
 import { story, useStore } from './store'
+import { whenStill } from './idle'
 
-const Experience = lazy(() => import('./three/Experience'))
+const Experience = lazy(() => import('./three/Experience').then(async (m) => { await whenStill(50); return m }))
 
 function hasWebGL() {
   if (/[?&]nowebgl/.test(location.search)) return false // preview the photographic fallback
@@ -38,6 +38,15 @@ class SceneBoundary extends Component {
 export default function App() {
   const [webgl] = useState(hasWebGL)
   const setLowPower = useStore((s) => s.setLowPower)
+  // the 3D scene is hidden behind the building at first: start it after the page has loaded and rests
+  const [scene, setScene] = useState(false)
+  useEffect(() => {
+    let stop = false
+    const start = () => whenStill(600, () => stop).then(() => { if (!stop) setScene(true) })
+    if (document.readyState === 'complete') start()
+    else window.addEventListener('load', start, { once: true })
+    return () => { stop = true; window.removeEventListener('load', start) }
+  }, [])
 
   useEffect(() => {
     const small = window.matchMedia('(max-width: 820px)').matches
@@ -104,7 +113,7 @@ export default function App() {
         {webgl ? (
           <SceneBoundary>
             <Suspense fallback={<StaticBackdrop />}>
-              <Experience />
+              {scene && <Experience />}
             </Suspense>
           </SceneBoundary>
         ) : (
@@ -114,8 +123,7 @@ export default function App() {
       <Nav />
       <CtaDock />
       <main className="pointer-events-none relative z-10">
-        <Hero />
-        <Floors />
+        <BuildingStory />
         <FloorPlan />
         <Walkthrough />
         <Amenities />

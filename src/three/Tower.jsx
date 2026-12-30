@@ -1,16 +1,15 @@
 import { Suspense, useMemo, useRef, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { Html, useGLTF } from '@react-three/drei'
+import { useGLTF } from '@react-three/drei'
 import { facadeTextures, stoneTexture } from './textures'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { story, useStore, sceneLayer } from '../store'
+import { story, useStore } from '../store'
 import { FLOORS, TOWER_FLOORS, FLOOR_H, PODIUM_H, levelToIndex, floorBaseY } from '../data'
 import CardTower from './CardTower'
 import StackedTower from './StackedTower'
 import { modes } from './storyMath'
 import { ASSETS, TOWER_GLB } from '../config/assets'
-import { scrollToSection } from '../scroll'
 
 const SLAB = 0.32
 const O = [-13.6, 13.6, -9.8, 10.7, 0.8] // balcony slab outline (x0, x1, z0, z1, r)
@@ -259,6 +258,10 @@ function GLBTower({ url, yRef, onPick }) {
 if (ASSETS.tower) useGLTF.preload(ASSETS.tower, false, true)
 if (ASSETS.towerStack) useGLTF.preload(ASSETS.towerStack, false, true)
 
+// The hero image and the building sequence cover this model, and floors are chosen on the sequence's
+// own hotspots, so clicks must not reach it.
+const canPick = () => false
+
 export default function Tower({ yRef }) {
   const level = useStore((st) => st.level)
   const setLevel = useStore((st) => st.setLevel)
@@ -267,8 +270,6 @@ export default function Tower({ yRef }) {
   const lower = useRef()
   const selGroup = useRef()
   const selSlab = useRef()
-  const callout = useRef()
-  const calloutDiv = useRef()
   const goldRef = useRef()
   const selRail = useRef()
 
@@ -333,12 +334,6 @@ export default function Tower({ yRef }) {
     mats.gold.emissiveIntensity = 3 * md.highlight
     mats.glow.opacity = md.highlight * (0.38 + Math.sin(clock.elapsedTime * 2.4) * 0.1)
     if (goldRef.current) goldRef.current.visible = md.highlight > 0.01 && md.facadeFade < 0.5
-    if (callout.current) callout.current.position.y = yRef.current
-    if (calloutDiv.current) {
-      calloutDiv.current.style.opacity = window.innerWidth < 900 ? 0 : md.callout
-      calloutDiv.current.style.pointerEvents = md.callout > 0.5 ? 'auto' : 'none'
-      calloutDiv.current.style.transform = `translateY(${(1 - md.callout) * 12}px)`
-    }
   })
 
 
@@ -350,8 +345,8 @@ export default function Tower({ yRef }) {
       <group
         key={k}
         position={[0, y, 0]}
-        onClick={selectable ? (e) => { e.stopPropagation(); if (story.s > 0.6 && story.s < 1.9) setLevel(lvl) } : undefined}
-        onPointerOver={selectable ? () => (document.body.style.cursor = story.s > 0.6 && story.s < 1.9 ? 'pointer' : '') : undefined}
+        onClick={selectable ? (e) => { e.stopPropagation(); if (canPick()) setLevel(lvl) } : undefined}
+        onPointerOver={selectable ? () => (document.body.style.cursor = canPick() ? 'pointer' : '') : undefined}
         onPointerOut={selectable ? () => (document.body.style.cursor = '') : undefined}
       >
         <group ref={isSel ? selSlab : undefined}>
@@ -382,11 +377,10 @@ export default function Tower({ yRef }) {
     else if (k > sel) upperFloors.push(floorGroup(k, mats.up, false))
   }
   const topY = PODIUM_H + TOWER_FLOORS * FLOOR_H
-  const info = FLOORS.find((f) => f.level === level)
 
   // click on the model: nearest selectable residence to the clicked height
   const pickHeight = (y) => {
-    if (story.s < 0.6 || story.s > 1.9) return
+    if (!canPick()) return
     const dist = (f) => Math.abs(floorBaseY(levelToIndex(f.level)) - y)
     const best = FLOORS.reduce((a, f) => (dist(f) < dist(a) ? f : a))
     if (dist(best) < 9) setLevel(best.level)
@@ -429,32 +423,6 @@ export default function Tower({ yRef }) {
       ) : (
         procedural
       )}
-
-      {/* floor callout card pinned to the selected floor */}
-      <group ref={callout}>
-        <Html position={stack ? [15, 3.4, 15] : glb ? [21, 3.4, 18] : card ? [21, 3.6, 16] : [13.2, 3.4, 10]} portal={sceneLayer} zIndexRange={[30, 0]} style={{ pointerEvents: 'none', width: 320 }}>
-          <div ref={calloutDiv} style={{ opacity: 0, transition: 'none' }} className="pointer-events-none whitespace-nowrap">
-            <div className="flex items-center">
-              <span className="h-px w-10 bg-gold/80" />
-              <div className="glass flex min-w-[210px] items-center gap-4 rounded-xl px-4 py-3">
-                <div className="font-display text-4xl leading-none text-gold-light">{level}</div>
-                <div>
-                  <div className="text-[13px] font-medium text-ivory">{info?.name}</div>
-                  <div className="mt-0.5 text-[10px] tracking-[0.16em] text-ivory/60 uppercase">
-                    {info?.type} · {info?.area}
-                  </div>
-                  <button
-                    onClick={() => scrollToSection('plan')}
-                    className="mt-2 border border-gold/60 px-2 py-1 text-[9px] tracking-[0.22em] text-gold uppercase hover:bg-gold hover:text-navy-900"
-                  >
-                    Explore floor plan
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Html>
-      </group>
     </group>
   )
 }

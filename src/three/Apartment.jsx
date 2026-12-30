@@ -6,6 +6,7 @@ import { interiorMaterials } from './materials'
 import { story, useStore, sceneLayer } from '../store'
 import { ROOMS } from '../data'
 import { modes } from './storyMath'
+import Merged from './Merged'
 import { ASSETS } from '../config/assets'
 import {
   Box, RB, Cyl, CurvedSofa, RoundCoffeeTable, Armchair, DiningSet, Bed, Plant, FloorLamp,
@@ -198,6 +199,7 @@ function Ceiling() {
   })
   return (
     <group ref={ref} visible={false}>
+      <Merged>
       <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.ceiling}>
         <planeGeometry args={[24.2, 16.2]} />
       </mesh>
@@ -208,6 +210,7 @@ function Ceiling() {
         <Cyl key={i} rt={0.07} h={0.02} p={[x, H - 0.012, z]} m={m.downlight} seg={16} />
       ))}
       <Box s={[11.6, 0.02, 0.05]} p={[-6, H - 0.02, 7.7]} m={m.lightStrip} cast={false} />
+      </Merged>
     </group>
   )
 }
@@ -330,6 +333,7 @@ export default function Apartment({ yRef }) {
         <GLTFApartment url={ASSETS.apartment} />
       ) : (
         <>
+          <Merged>
           <Floors />
           <Walls />
           <CurtainWall />
@@ -359,8 +363,9 @@ export default function Apartment({ yRef }) {
           <Box s={[1.2, 2.3, 0.03]} p={[10.6, 1.15, -5.49]} m={interiorMaterials().brass} />
           <RB s={[0.4, 0.8, 1.6]} p={[8.85, 0.4, -3.4]} m={interiorMaterials().marble} rad={0.02} />
           <Plant position={[11.4, 0, -2.2]} scale={0.8} />
-          <Ceiling />
           <Art />
+          </Merged>
+          <Ceiling />
         </>
       )}
       <RoomHighlight />

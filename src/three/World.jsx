@@ -672,6 +672,14 @@ function Podium() {
   )
 }
 
+function HideIndoors({ children }) {
+  const ref = useRef()
+  useFrame(() => {
+    if (ref.current) ref.current.visible = !modes(story.s).plantsHidden
+  })
+  return <group ref={ref}>{children}</group>
+}
+
 function HideInPlan({ children }) {
   const ref = useRef()
   useFrame(() => {
@@ -767,8 +775,10 @@ export default function World() {
         <Promenade />
         <Headlands />
         {!ASSETS.tower && !ASSETS.towerImage && !ASSETS.towerStack && <Podium />}
-        <LushPalms spots={scape.palms} />
-        <Planting spots={scape.trees} lawn={LAWN} />
+        <HideIndoors>
+          <LushPalms spots={scape.palms} />
+          <Planting spots={scape.trees} lawn={LAWN} />
+        </HideIndoors>
         <Glows points={scape.lamps} color="#ffd394" size={7} />
         <Glows points={scape.uplights} color="#ffb96b" size={5} opacity={0.8} />
         <Glows points={scape.distant} color="#ffd6a0" size={9} opacity={0.6} />

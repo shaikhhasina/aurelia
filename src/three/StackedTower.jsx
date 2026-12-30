@@ -115,6 +115,7 @@ function bake(mesh) {
 
 export default function StackedTower({ url, yRef, onPick }) {
   const { scene } = useGLTF(url, false, true)
+  const all = useRef()
   const sel = useRef()
   const lines = useRef()
 
@@ -157,6 +158,7 @@ export default function StackedTower({ url, yRef, onPick }) {
 
   useFrame(({ clock }) => {
     const md = modes(story.s)
+    if (all.current) all.current.visible = !md.towerHidden
     const sY = T.scaleY
     // chosen storey index from the smoothed floor height
     const k = Math.round((yRef.current / sY - T.floorSurface) / T.floorPeriod)
@@ -196,7 +198,7 @@ export default function StackedTower({ url, yRef, onPick }) {
       p.mats.sel.userData.u.uGold.value = g
     })
     if (sel.current) sel.current.visible = md.facadeFade < 0.99
-    if (instRefs.current[0]) instRefs.current.forEach((im) => im && (im.visible = md.plan < 0.985))
+    instRefs.current.forEach((im) => im && (im.visible = md.plan < 0.985))
     if (podiumRef.current) podiumRef.current.visible = md.plan < 0.985
     if (roofRef.current) roofRef.current.visible = md.lift < 0.985
   })
@@ -206,7 +208,7 @@ export default function StackedTower({ url, yRef, onPick }) {
     onPick?.(e.point.y)
   }
   return (
-    <group scale={[T.scaleXZ, T.scaleY, T.scaleXZ]} position={[-T.center[0] * T.scaleXZ, 0, -T.center[1] * T.scaleXZ]}>
+    <group ref={all} scale={[T.scaleXZ, T.scaleY, T.scaleXZ]} position={[-T.center[0] * T.scaleXZ, 0, -T.center[1] * T.scaleXZ]}>
       <group ref={podiumRef}>
         {kit.parts.map((p, i) => p.podium && <mesh key={i} geometry={p.podium} material={p.mats.base} onClick={pick} />)}
         {/* full-height elements; when stacking beyond the model's height they are stretched to fit */}

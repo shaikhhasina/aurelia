@@ -199,8 +199,8 @@ export default function Amenities() {
           <div className="max-w-3xl">
             <div className="eyebrow" data-fade>Amenities</div>
             <h2 className="mt-5 font-display text-[2.6rem] leading-[1.02] font-medium tracking-[-0.01em] text-[#F5F1E8] md:text-[4.2rem] lg:text-[5rem]" data-lines>
-              <span className="block">Every day, an</span>
-              <span className="hero-gold block">extraordinary escape.</span>
+              <span className="line-mask"><span>Every day, an</span></span>
+              <span className="line-mask"><span className="hero-gold">extraordinary escape.</span></span>
             </h2>
             <p className="mt-6 max-w-xl text-[15px] leading-[1.8] text-[#F5F1E8]/65 md:text-[16px]" data-fade>
               Leisure, wellness and places to gather, reserved for residents and their guests. Choose an amenity to explore it.
